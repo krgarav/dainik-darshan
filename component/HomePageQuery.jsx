@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import HomeClient from "./HomeClient";
+import HomePageSkeleton from "./HomePageSkeleton";
 
 async function fetchHomePageData() {
   const response = await fetch("/api/articles");
@@ -18,7 +19,7 @@ export default function HomePageQuery() {
     queryFn: fetchHomePageData
   });
 
-  if (isLoading) return <div className="p-4">Loading...</div>;
+  if (isLoading) return <HomePageSkeleton />;
   if (isError || !data) return <div className="p-4">Failed to load data.</div>;
 
   return (
