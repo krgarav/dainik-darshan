@@ -8,8 +8,8 @@ async function fetchHomePageData() {
   if (!response.ok) {
     throw new Error("Failed to load articles");
   }
-  console.log(response.json());
-  return response.json();
+  const json = await response.json();
+  return json;
 }
 
 export default function HomePageQuery() {
@@ -18,8 +18,8 @@ export default function HomePageQuery() {
     queryFn: fetchHomePageData
   });
 
-  if (isLoading) return null;
-  if (isError || !data) return null;
+  if (isLoading) return <div className="p-4">Loading...</div>;
+  if (isError || !data) return <div className="p-4">Failed to load data.</div>;
 
   return (
     <HomeClient
