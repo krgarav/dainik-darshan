@@ -9,13 +9,13 @@ export default async function ArticlePage({
   searchParams
 }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ id?: string }>;
+  searchParams: Promise<{ id?: string; documentId?: string }>;
 }) {
   const { slug } = await params;
-  const { id } = await searchParams;
+  const { id, documentId } = await searchParams;
   const parsedId = id ? Number.parseInt(id, 10) : undefined;
   const [article, settings] = await Promise.all([
-    getArticleBySlug(slug, parsedId),
+    getArticleBySlug(slug, documentId, parsedId),
     getGlobalSettings().catch(() => ({ siteName: "DainikDarshan" }))
   ]);
 

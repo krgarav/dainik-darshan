@@ -1,6 +1,7 @@
 import "server-only";
 import { apiGet } from "./client";
 import { type HomePageData } from "./home-page";
+import { marked } from "marked";
 
 const STRAPI_ASSET_ORIGIN = "https://orderly-thrill-85dc9c30d9.strapiapp.com";
 const FALLBACK_IMAGE = "https://via.placeholder.com/400x250";
@@ -10,7 +11,14 @@ type StrapiResponse = {
 };
 
 type UnknownRecord = Record<string, unknown>;
-type ArticleCard = { id: number; title: string; category: string; image: string; slug: string };
+type ArticleCard = {
+  id: number;
+  documentId: string;
+  title: string;
+  category: string;
+  image: string;
+  slug: string;
+};
 type ArticleDetail = {
   title: string;
   description: string;
@@ -36,6 +44,16 @@ function slugify(value: string) {
     .trim()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
+}
+
+function toRenderableHtml(body: string) {
+  const trimmed = body.trim();
+  if (!trimmed) return "";
+
+  const looksLikeHtml = /<\/?[a-z][\s\S]*>/i.test(trimmed);
+  if (looksLikeHtml) return trimmed;
+
+  return marked.parse(trimmed, { breaks: true, gfm: true }) as string;
 }
 
 function pickImage(rawArticle: UnknownRecord) {
@@ -64,6 +82,7 @@ function normalizeArticle(raw: unknown): ArticleCard {
   const entry = asRecord(raw);
   const article = asRecord(entry.attributes ?? entry);
   const id = typeof entry.id === "number" ? entry.id : 0;
+  const documentId = typeof entry.documentId === "string" ? entry.documentId : "";
   const title = article.title ?? article.headline ?? "Untitled";
   const rawSlug = typeof article.slug === "string" ? article.slug : "";
   const categoryValue = asRecord(article.category).name ?? article.category ?? "News";
@@ -72,6 +91,7 @@ function normalizeArticle(raw: unknown): ArticleCard {
 
   return {
     id,
+    documentId,
     title: String(title),
     category: String(categoryValue),
     image,
@@ -104,7 +124,7 @@ export async function getHomePageData(): Promise<HomePageData> {
     query: {
       "fields[0]": "title",
       "fields[1]": "slug",
-      "fields[2]": "description",
+      "fields[2]": "documentId",
       "populate[0]": "cover",
       "populate[1]": "category",
       "sort[0]": "publishedAt:desc",
@@ -130,7 +150,7 @@ function normalizeArticleDetail(raw: unknown): ArticleDetail {
   const htmlBody = blocks
     .map(block => asRecord(block))
     .filter(block => block.__component === "shared.rich-text")
-    .map(block => (typeof block.body === "string" ? block.body : ""))
+    .map(block => (typeof block.body === "string" ? toRenderableHtml(block.body) : ""))
     .filter(Boolean)
     .join("\n");
 
@@ -144,19 +164,39 @@ function normalizeArticleDetail(raw: unknown): ArticleDetail {
   };
 }
 
-export async function getArticleBySlug(slug: string, id?: number): Promise<ArticleDetail | null> {
-  if (id && Number.isFinite(id) && id > 0) {
+export async function getArticleBySlug(
+  slug: string,
+  documentId?: string,
+  legacyId?: number
+): Promise<ArticleDetail | null> {
+  const detailQueryBase = {
+    populate: "*",
+    "pagination[page]": 1,
+    "pagination[pageSize]": 1
+  };
+
+  if (documentId) {
+    const byDocumentIdResponse = await apiGet<StrapiResponse>("/articles", {
+      query: {
+        "filters[documentId][$eq]": documentId,
+        ...detailQueryBase
+      },
+      revalidate: 60
+    });
+
+    const byDocumentIdArticles = Array.isArray(byDocumentIdResponse?.data)
+      ? byDocumentIdResponse.data
+      : [];
+    if (byDocumentIdArticles.length > 0) {
+      return normalizeArticleDetail(byDocumentIdArticles[0]);
+    }
+  }
+
+  if (legacyId && Number.isFinite(legacyId) && legacyId > 0) {
     const byIdResponse = await apiGet<StrapiResponse>("/articles", {
       query: {
-        "filters[id][$eq]": id,
-        "fields[0]": "title",
-        "fields[1]": "slug",
-        "fields[2]": "description",
-        "populate[0]": "cover",
-        "populate[1]": "category",
-        "populate[2]": "blocks",
-        "pagination[page]": 1,
-        "pagination[pageSize]": 1
+        "filters[id][$eq]": legacyId,
+        ...detailQueryBase
       },
       revalidate: 60
     });
@@ -170,14 +210,7 @@ export async function getArticleBySlug(slug: string, id?: number): Promise<Artic
   const bySlugResponse = await apiGet<StrapiResponse>("/articles", {
     query: {
       "filters[slug][$eqi]": slug,
-      "fields[0]": "title",
-      "fields[1]": "slug",
-      "fields[2]": "description",
-      "populate[0]": "cover",
-      "populate[1]": "category",
-      "populate[2]": "blocks",
-      "pagination[page]": 1,
-      "pagination[pageSize]": 1
+      ...detailQueryBase
     },
     revalidate: 60
   });
@@ -186,5 +219,40 @@ export async function getArticleBySlug(slug: string, id?: number): Promise<Artic
   if (bySlugArticles.length > 0) {
     return normalizeArticleDetail(bySlugArticles[0]);
   }
+
+  const lightweightResponse = await apiGet<StrapiResponse>("/articles", {
+    query: {
+      "fields[0]": "title",
+      "fields[1]": "slug",
+      "fields[2]": "documentId",
+      "sort[0]": "publishedAt:desc",
+      "pagination[page]": 1,
+      "pagination[pageSize]": 100
+    },
+    revalidate: 60
+  });
+
+  const lightArticles = Array.isArray(lightweightResponse?.data) ? lightweightResponse.data : [];
+  const matched = lightArticles
+    .map(normalizeArticle)
+    .find(item => item.slug === slug && item.documentId);
+
+  if (matched?.documentId) {
+    const byResolvedDocumentId = await apiGet<StrapiResponse>("/articles", {
+      query: {
+        "filters[documentId][$eq]": matched.documentId,
+        ...detailQueryBase
+      },
+      revalidate: 60
+    });
+
+    const resolvedData = Array.isArray(byResolvedDocumentId?.data)
+      ? byResolvedDocumentId.data
+      : [];
+    if (resolvedData.length > 0) {
+      return normalizeArticleDetail(resolvedData[0]);
+    }
+  }
+
   return null;
 }

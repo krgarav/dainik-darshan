@@ -6,7 +6,7 @@ export default function NewsGrid({ news }) {
       {news.map((item, i) => (
         <Link
           key={i}
-          href={`/articles/${item.slug}?id=${item.id}`}
+          href={`/articles/${item.slug}?documentId=${item.documentId}`}
           className="group block overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-lg"
         >
           <div className="overflow-hidden">

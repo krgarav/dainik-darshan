@@ -1,7 +1,7 @@
 export type HomePageData = {
   topTabs: string[];
   popularTabs: string[];
-  newsCards: Array<{ id: number; title: string; category: string; image: string; slug: string }>;
+  newsCards: Array<{ id: number; documentId: string; title: string; category: string; image: string; slug: string }>;
   popularNews: Array<{ title: string; image: string }>;
   latestNews: string[];
 };
@@ -12,6 +12,7 @@ export const fallbackHomePageData: HomePageData = {
   newsCards: [
     {
       id: 1,
+      documentId: "fallback-1",
       title: "Clippers better off without Blake Griffin",
       category: "Sports",
       image: "https://via.placeholder.com/400x250",
@@ -19,6 +20,7 @@ export const fallbackHomePageData: HomePageData = {
     },
     {
       id: 2,
+      documentId: "fallback-2",
       title: "Hackers Can Steal Your Financial Info",
       category: "Tech",
       image: "https://via.placeholder.com/400x250",
@@ -26,6 +28,7 @@ export const fallbackHomePageData: HomePageData = {
     },
     {
       id: 3,
+      documentId: "fallback-3",
       title: "Terrorism concerns get UK tourists",
       category: "Travel",
       image: "https://via.placeholder.com/400x250",
@@ -33,6 +36,7 @@ export const fallbackHomePageData: HomePageData = {
     },
     {
       id: 4,
+      documentId: "fallback-4",
       title: "Two Idaho men plead guilty",
       category: "Politics",
       image: "https://via.placeholder.com/400x250",
