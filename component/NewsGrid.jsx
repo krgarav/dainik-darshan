@@ -1,4 +1,5 @@
 export default function NewsGrid({ news }) {
+  console.log(news)
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
       {news.map((item, i) => (
