@@ -1,7 +1,7 @@
 export type HomePageData = {
   topTabs: string[];
   popularTabs: string[];
-  newsCards: Array<{ title: string; category: string; image: string }>;
+  newsCards: Array<{ id: number; title: string; category: string; image: string; slug: string }>;
   popularNews: Array<{ title: string; image: string }>;
   latestNews: string[];
 };
@@ -11,24 +11,32 @@ export const fallbackHomePageData: HomePageData = {
   popularTabs: ["All", "Week", "Month"],
   newsCards: [
     {
+      id: 1,
       title: "Clippers better off without Blake Griffin",
       category: "Sports",
-      image: "https://via.placeholder.com/400x250"
+      image: "https://via.placeholder.com/400x250",
+      slug: "clippers-better-off-without-blake-griffin"
     },
     {
+      id: 2,
       title: "Hackers Can Steal Your Financial Info",
       category: "Tech",
-      image: "https://via.placeholder.com/400x250"
+      image: "https://via.placeholder.com/400x250",
+      slug: "hackers-can-steal-your-financial-info"
     },
     {
+      id: 3,
       title: "Terrorism concerns get UK tourists",
       category: "Travel",
-      image: "https://via.placeholder.com/400x250"
+      image: "https://via.placeholder.com/400x250",
+      slug: "terrorism-concerns-get-uk-tourists"
     },
     {
+      id: 4,
       title: "Two Idaho men plead guilty",
       category: "Politics",
-      image: "https://via.placeholder.com/400x250"
+      image: "https://via.placeholder.com/400x250",
+      slug: "two-idaho-men-plead-guilty"
     }
   ],
   popularNews: [
@@ -48,4 +56,3 @@ export const fallbackHomePageData: HomePageData = {
     "Clinton loves proposal"
   ]
 };
-
