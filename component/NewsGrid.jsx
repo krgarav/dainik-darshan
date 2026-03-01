@@ -7,14 +7,23 @@ export default function NewsGrid({ news }) {
         <Link
           key={i}
           href={`/articles/${item.slug}?id=${item.id}`}
-          className="bg-white rounded shadow overflow-hidden block hover:shadow-md transition-shadow"
+          className="group block overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-lg"
         >
-          <img src={item.image} className="h-48 w-full object-cover" alt={item.title} />
-          <div className="p-4">
-            <span className="text-xs bg-yellow-400 px-2 py-1">
+          <div className="overflow-hidden">
+            <img
+              src={item.image}
+              className="h-52 w-full object-cover transition-transform duration-500 group-hover:scale-105"
+              alt={item.title}
+            />
+          </div>
+          <div className="p-5">
+            <span className="inline-flex rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold tracking-wide text-blue-700">
               {item.category}
             </span>
-            <h3 className="font-semibold mt-2">{item.title}</h3>
+            <h3 className="mt-3 text-lg font-semibold leading-snug text-gray-900 group-hover:text-blue-700">
+              {item.title}
+            </h3>
+            <p className="mt-3 text-sm font-medium text-gray-500">Read full article</p>
           </div>
         </Link>
       ))}
